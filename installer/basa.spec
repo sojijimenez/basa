@@ -14,7 +14,7 @@ a = Analysis(
         (os.path.join(TESS, "spa.traineddata"), os.path.join("resources", "tessdata")),
     ],
     excludes=[
-        "tkinter", "pytest", "PIL", "numpy", "matplotlib", "scipy",
+        "tkinter", "pytest", "PIL", "matplotlib", "scipy",
         "PySide6.QtNetwork", "PySide6.QtQml", "PySide6.QtQuick", "PySide6.QtPdf", "PySide6.QtSql",
         "PySide6.QtMultimedia", "PySide6.QtOpenGL", "PySide6.QtTest", "PySide6.QtXml", "PySide6.QtDBus",
     ],

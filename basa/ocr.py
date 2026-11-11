@@ -6,6 +6,7 @@ Tesseract, which is built into PyMuPDF and runs offline, in English and Spanish.
 import os
 import sys
 
+import numpy as np
 import pymupdf
 
 LANGUAGES = "spa+eng"  # Spanish first keeps accents (García, Martínez); English reads just as well
@@ -43,13 +44,55 @@ def ocr_dpi(page, is_picture):
     return max(72, round(native * enlarge))
 
 
+def _long_runs(dark, length):
+    """Pixels that belong to a dark run of at least `length` pixels along each row."""
+    h, w = dark.shape
+    if length >= w:
+        return np.zeros_like(dark)
+    c = np.zeros((h, w + 1), np.int32)
+    np.cumsum(dark, axis=1, out=c[:, 1:])
+    full = (c[:, length:] - c[:, :-length]) == length  # a run of `length` starts here
+    f = np.zeros((h, full.shape[1] + 1), np.int32)
+    np.cumsum(full, axis=1, out=f[:, 1:])
+    idx = np.arange(w)
+    hi = np.minimum(idx, full.shape[1] - 1) + 1
+    lo = np.maximum(idx - length + 1, 0)
+    return (f[:, hi] - f[:, lo]) > 0
+
+
+def _remove_ruled_lines(pix, dpi):
+    """Whiten the ruled lines of tables and forms. Tesseract reads cell borders as "|" or "I" and loses table rows."""
+    a = np.frombuffer(pix.samples, np.uint8).reshape(pix.height, pix.stride)[:, :pix.width].copy()
+    dark = a < 170
+    # A scanned line is slightly tilted: it steps up or down a pixel every so often. Thickening the dark pixels by
+    # one pixel across the line keeps it one unbroken run.
+    tall = dark.copy()
+    tall[1:] |= dark[:-1]
+    tall[:-1] |= dark[1:]
+    wide = dark.copy()
+    wide[:, 1:] |= dark[:, :-1]
+    wide[:, :-1] |= dark[:, 1:]
+    ruled = _long_runs(tall, max(20, round(dpi * 0.4)))  # horizontal: 0.4 inch, longer than any word's stroke
+    ruled |= _long_runs(wide.T.copy(), max(20, round(dpi * 0.3))).T  # vertical: 0.3 inch, taller than any letter
+    if not ruled.any():
+        return pix
+    grow = ruled.copy()  # take the line's grey edges too
+    grow[1:] |= ruled[:-1]
+    grow[:-1] |= ruled[1:]
+    grow[:, 1:] |= ruled[:, :-1]
+    grow[:, :-1] |= ruled[:, 1:]
+    a[grow & (a < 230)] = 255
+    return pymupdf.Pixmap(pymupdf.csGRAY, pix.width, pix.height, a.tobytes(), 0)
+
+
 def _blocks_text(page, textpage=None, clip=None):
     """Text in reading order. Pieces side by side on the same row stay on one line (spaced apart); a blank line
     only where the original has a real gap between rows."""
     pieces = []  # (x0, y0, x1, y1, text) for every line piece
     for block in page.get_text("dict", textpage=textpage, clip=clip)["blocks"]:
         for line in block.get("lines", []):
-            text = " ".join("".join(s["text"] for s in line["spans"]).split())
+            # "|" alone is what is left of a table border, never text
+            text = " ".join(w for w in "".join(s["text"] for s in line["spans"]).split() if w != "|")
             if text:
                 pieces.append((*line["bbox"], text))
     pieces.sort(key=lambda p: (p[1] + p[3]) / 2)
@@ -64,6 +107,10 @@ def _blocks_text(page, textpage=None, clip=None):
         else:
             rows.append([p[1], p[3], [p]])
 
+    if not rows:
+        return ""
+    left = min(p[0] for p in pieces)
+    right = max(p[2] for p in pieces)
     out = ""
     for i, (y0, y1, row) in enumerate(rows):
         row.sort(key=lambda p: p[0])
@@ -72,9 +119,16 @@ def _blocks_text(page, textpage=None, clip=None):
             wide = b[0] - a[2] > 2 * (a[3] - a[1])  # a wide space between columns keeps a wide space
             text += ("    " if wide else " ") + b[4]
         if i:
-            prev_y0, prev_y1 = rows[i - 1][0], rows[i - 1][1]
+            prev_y0, prev_y1, prev_row = rows[i - 1]
             gap = y0 - prev_y1
-            out += "\n\n" if gap > min(y1 - y0, prev_y1 - prev_y0) else "\n"
+            if gap > min(y1 - y0, prev_y1 - prev_y0):
+                out += "\n\n"
+            elif (len(row) == 1 and not out.endswith(":") and len(prev_row) <= 2
+                  and prev_row[-1][2] >= right - 0.06 * (right - left)):
+                # the line above runs to the right margin: it wrapped, so this line continues the same paragraph
+                out += "" if out.endswith("-") else " "
+            else:
+                out += "\n"
         out += text
     return out
 
@@ -89,7 +143,7 @@ def read(page, clip=None, dpi=PDF_DPI, use_text_layer=True):
             return text, "text"
     if not os.path.exists(os.path.join(tessdata_dir(), "spa.traineddata")):
         raise RuntimeError("The English and Spanish reading files are missing. Please reinstall BASA.")
-    pix = page.get_pixmap(dpi=dpi, clip=clip, colorspace=pymupdf.csGRAY, annots=False)
+    pix = _remove_ruled_lines(page.get_pixmap(dpi=dpi, clip=clip, colorspace=pymupdf.csGRAY, annots=False), dpi)
     scratch_doc = pymupdf.open()
     scratch = scratch_doc.new_page(width=pix.width, height=pix.height)  # 1 pixel = 1 point
     scratch.insert_image(scratch.rect, pixmap=pix)

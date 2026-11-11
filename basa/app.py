@@ -1,4 +1,4 @@
-"""BASA main window: a picture or PDF on the left, its text on the right, ready to copy."""
+﻿"""BASA main window: a picture or PDF on the left, its text on the right, ready to copy."""
 import os
 import sys
 import tempfile
@@ -14,9 +14,9 @@ from basa import ocr
 
 APP_NAME = "BASA"
 TAGLINE = "Bilingual Assistant for Scanned Attachments"
-VERSION = "1.0.0"
+VERSION = "1.0.1"
 FILE_TYPES = ("pdf", "png", "jpg", "jpeg", "jfif", "tif", "tiff", "bmp", "gif", "webp")
-TEAL, GOLD = "#0F5257", "#E0A526"
+NAVY, GOLD = "#002060", "#FFC000"  # USAD / Pahina palette
 CHECK_NOTE = "Check names, numbers and doses against the original."
 
 
@@ -62,8 +62,8 @@ class PageView(QWidget):
         if self._pix:
             p.drawPixmap(0, 0, self._pix)
         if self._box:
-            p.fillRect(self._box, QColor(224, 165, 38, 50))
-            p.setPen(QPen(QColor(TEAL), 2, Qt.DashLine))
+            p.fillRect(self._box, QColor(255, 192, 0, 60))
+            p.setPen(QPen(QColor(NAVY), 2, Qt.DashLine))
             p.drawRect(self._box)
 
     def mousePressEvent(self, e):
@@ -101,8 +101,8 @@ class DropHint(QLabel):
         self.setAlignment(Qt.AlignCenter)
         self.setWordWrap(True)
         self.setCursor(Qt.PointingHandCursor)
-        self.setStyleSheet(f"QLabel {{ border: 3px dashed {TEAL}; border-radius: 14px; background: #F3F8F8;"
-                           f" color: {TEAL}; margin: 14px; padding: 20px; }}")
+        self.setStyleSheet(f"QLabel {{ border: 3px dashed {NAVY}; border-radius: 14px; background: #F0F4FA;"
+                           f" color: {NAVY}; margin: 14px; padding: 20px; }}")
 
     def mouseReleaseEvent(self, e):
         if e.button() == Qt.LeftButton:
@@ -162,17 +162,17 @@ class MainWindow(QMainWindow):
         left.addWidget(self.box_tip)
 
         # right: the text
-        title = QLabel(f"<span style='font-size:15pt; font-weight:700; color:{TEAL}'>Text</span>")
+        title = QLabel(f"<span style='font-size:15pt; font-weight:700; color:{NAVY}'>Text</span>")
         self.text = QPlainTextEdit()
         self.text.setAcceptDrops(False)  # a file dropped here opens it instead of pasting its name
         self.text.setPlaceholderText("The text will appear here.")
         self.text.setFont(QFont("Segoe UI", 12))
         self.copy_btn = QPushButton("Copy text")
         self.copy_btn.setMinimumHeight(44)
-        self.copy_btn.setStyleSheet(f"QPushButton {{ background: {TEAL}; color: white; font-size: 13pt;"
+        self.copy_btn.setStyleSheet(f"QPushButton {{ background: {NAVY}; color: white; font-size: 13pt;"
                                     f" font-weight: 600; border-radius: 6px; }}"
-                                    f" QPushButton:hover {{ background: #136A70; }}"
-                                    f" QPushButton:disabled {{ background: #9DB5B7; }}")
+                                    f" QPushButton:hover {{ background: #1F497D; }}"
+                                    f" QPushButton:disabled {{ background: #9AA6BF; }}")
         self.copy_btn.clicked.connect(self.copy_text)
         self.status = QLabel()
         self.status.setWordWrap(True)
@@ -238,13 +238,13 @@ class MainWindow(QMainWindow):
     def load_file(self, path):
         ext = os.path.splitext(path)[1].lower().lstrip(".")
         if ext not in FILE_TYPES:
-            self.say(f"BASA can't open .{ext} files. It opens PDFs and pictures (PNG, JPG, TIFF, BMP, GIF).", "#B00020")
+            self.say(f"BASA can't open .{ext} files. It opens PDFs and pictures (PNG, JPG, TIFF, BMP, GIF).", "#C00000")
             return
         try:
             with open(path, "rb") as f:
                 data = f.read()
         except OSError as e:
-            self.say(f"Couldn't open the file: {e.strerror}.", "#B00020")
+            self.say(f"Couldn't open the file: {e.strerror}.", "#C00000")
             return
         self.load(data, ext, os.path.basename(path))
 
@@ -263,7 +263,7 @@ class MainWindow(QMainWindow):
             self.load_file(files[0])
             return True
         self.say("There is no picture to paste. Press Windows key + Shift + S to snip part of the screen, "
-                 "or copy a picture, then press Ctrl+V here.", "#B00020")
+                 "or copy a picture, then press Ctrl+V here.", "#C00000")
         return False
 
     def load(self, data, filetype, name):
@@ -272,7 +272,7 @@ class MainWindow(QMainWindow):
             if doc.page_count == 0:
                 raise ValueError("no pages")
         except Exception:
-            self.say(f"Couldn't read \"{name}\". It may be damaged, or not really a PDF or picture.", "#B00020")
+            self.say(f"Couldn't read \"{name}\". It may be damaged, or not really a PDF or picture.", "#C00000")
             return
         self.data, self.filetype, self.doc, self.is_picture = data, filetype, doc, is_picture
         self.page_no, self.zoom = 0, 1.0
@@ -337,23 +337,23 @@ class MainWindow(QMainWindow):
         self.text.setPlainText(text)
         self.update_controls()
         if not text.strip():
-            self.say("No text found here. Try a bigger box, or a clearer picture.", "#B00020")
+            self.say("No text found here. Try a bigger box, or a clearer picture.", "#C00000")
         elif how == "text":
-            self.say("Done. This text came straight from the PDF, so it is exact.", "#1B6E3A")
+            self.say("Done. This text came straight from the PDF, so it is exact.", "#1B7F3B")
         else:
-            self.say(f"Done. Read from the picture. {CHECK_NOTE}", "#1B6E3A")
+            self.say(f"Done. Read from the picture. {CHECK_NOTE}", "#1B7F3B")
 
     def on_failed(self, job, message):
         if job == self.job:
             self.text.setPlaceholderText("The text will appear here.")
             self.update_controls()
-            self.say(f"Couldn't read it: {message}", "#B00020")
+            self.say(f"Couldn't read it: {message}", "#C00000")
 
     def copy_text(self):
         text = self.text.toPlainText()
         if text.strip():
             QGuiApplication.clipboard().setText(text)
-            self.say("Copied. Paste it with Ctrl+V wherever you need it.", "#1B6E3A")
+            self.say("Copied. Paste it with Ctrl+V wherever you need it.", "#1B7F3B")
 
     # ---- keyboard, mouse wheel, drag and drop
 
@@ -414,11 +414,11 @@ def main(argv=None):
     app.setApplicationName(APP_NAME)
     app.setStyle("Fusion")  # BASA's own light look, the same in Windows light and dark mode
     pal = app.palette()
-    for role, colour in ((QPalette.Window, "#F4F6F7"), (QPalette.Base, "#FFFFFF"), (QPalette.AlternateBase, "#F4F6F7"),
-                         (QPalette.WindowText, "#1E2A2B"), (QPalette.Text, "#1E2A2B"), (QPalette.Button, "#FFFFFF"),
-                         (QPalette.ButtonText, "#1E2A2B"), (QPalette.PlaceholderText, "#7A8586"),
-                         (QPalette.Highlight, TEAL), (QPalette.HighlightedText, "#FFFFFF"),
-                         (QPalette.ToolTipBase, "#FFFFFF"), (QPalette.ToolTipText, "#1E2A2B")):
+    for role, colour in ((QPalette.Window, "#F0F4FA"), (QPalette.Base, "#FFFFFF"), (QPalette.AlternateBase, "#F0F4FA"),
+                         (QPalette.WindowText, "#161616"), (QPalette.Text, "#161616"), (QPalette.Button, "#FFFFFF"),
+                         (QPalette.ButtonText, "#161616"), (QPalette.PlaceholderText, "#4B5766"),
+                         (QPalette.Highlight, NAVY), (QPalette.HighlightedText, "#FFFFFF"),
+                         (QPalette.ToolTipBase, "#FFFFFF"), (QPalette.ToolTipText, "#161616")):
         pal.setColor(role, QColor(colour))
     app.setPalette(pal)
     app.setFont(QFont("Segoe UI", 10))

@@ -1,6 +1,6 @@
 @echo off
 rem Build the installer. Run from anywhere; it works in the project root.
-rem Output: dist\BASA\BASA.exe and dist\installer\BASA-Setup-1.0.0.exe
+rem Output: dist\BASA\BASA.exe and dist\installer\BASA-Setup-1.0.1.exe
 setlocal
 cd /d "%~dp0.."
 
@@ -18,7 +18,7 @@ if not exist "%ISCC%" set "ISCC=iscc"
 "%ISCC%" installer\basa.iss || goto :fail
 
 echo.
-echo Built dist\installer\BASA-Setup-1.0.0.exe
+echo Built dist\installer\BASA-Setup-1.0.1.exe
 exit /b 0
 
 :freeze

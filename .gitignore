@@ -5,3 +5,5 @@ __pycache__/
 .pytest_cache/
 resources/tessdata/*.traineddata
 _working/*.png
+_working/samples/
+_working/public-repo/

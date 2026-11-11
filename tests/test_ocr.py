@@ -68,6 +68,53 @@ def test_multipage_scan_reads_any_page():
     assert "Fax page 2" in ocr.read(doc[1], None)[0]
 
 
+def _scan(draw, dpi=300):
+    """A scanned page: draw on a PDF page, then keep only its picture."""
+    doc = pymupdf.open()
+    page = doc.new_page(width=595, height=420)
+    draw(page)
+    pic = pymupdf.open("png", page.get_pixmap(dpi=dpi).tobytes("png"))
+    scan, _ = ocr.open_source(pic.convert_to_pdf(), "pdf")
+    return scan[0]
+
+
+def test_table_borders_are_removed_and_rows_kept():
+    rows = [("1.", "Jerome Ivan L. Opinaldo", "Cardiology"), ("2.", "Michelle Cleo S. Arizabal", "Radiology"),
+            ("3.", "Shanice M. Cabotage", "Pediatrics"), ("4.", "Christian D. Tabernero", "Oncology")]
+
+    def draw(page):
+        x = [60, 90, 330, 520]
+        for i, row in enumerate(rows):
+            y = 60 + 22 * i
+            for c, cell in enumerate(row):
+                page.insert_text((x[c] + 5, y + 15), cell, fontname="tiro", fontsize=11)
+        for i in range(len(rows) + 1):
+            page.draw_line((60, 60 + 22 * i), (520, 60 + 22 * i), width=1)
+        for xx in x:
+            page.draw_line((xx, 60), (xx, 60 + 22 * len(rows)), width=1)
+
+    text, how = ocr.read(_scan(draw), None)
+    assert how == "ocr" and "|" not in text
+    lines = text.splitlines()
+    for num, name, dept in rows:
+        assert any(num in line and name in line and dept in line for line in lines), (name, text)
+
+
+def test_wrapped_lines_join_into_one_paragraph():
+    para = ["The patient was seen today for a follow-up visit after the procedure",
+            "and reports less pain than last week. She will continue the current",
+            "medication."]
+
+    def draw(page):
+        page.insert_text((60, 80), "Notes:", fontname="helv", fontsize=11)
+        page.insert_textbox(pymupdf.Rect(60, 100, 535, 200), " ".join(para), fontname="helv", fontsize=11,
+                            align=pymupdf.TEXT_ALIGN_JUSTIFY)
+
+    text, _ = ocr.read(_scan(draw), None)
+    assert text.splitlines()[0] == "Notes:"
+    assert "procedure and reports less pain than last week. She will continue the current medication." in text
+
+
 def test_selftest_passes():
     from basa.app import selftest
     assert selftest() == 0
