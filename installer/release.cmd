@@ -2,7 +2,7 @@
 rem Publish the version in basa\app.py to the public repo sojijimenez/basa.
 rem Before running: bump VERSION in basa\app.py and AppVersion in installer\basa.iss, commit, run installer\build.cmd.
 rem It copies the COMMITTED source (HEAD, without AGENTS.md, .claude and _working) to _working\public-repo, pushes it,
-rem then makes a GitHub release holding the setup file.
+rem then makes a GitHub release holding the setup file and latest.json (the file the update check reads).
 setlocal
 cd /d "%~dp0.."
 
@@ -26,5 +26,6 @@ git diff --cached --quiet || git commit -q -m "BASA %V%"
 git push -u origin HEAD || exit /b 1
 popd
 
-gh release create v%V% "%SETUP%" --repo sojijimenez/basa --title "BASA %V%" --notes "Setup file: BASA-Setup-%V%.exe. Windows may warn because the program is not code-signed: More info, then Run anyway." || exit /b 1
+> dist\installer\latest.json echo {"version": "%V%"}
+gh release create v%V% "%SETUP%" dist\installer\latest.json --repo sojijimenez/basa --title "BASA %V%" --notes "Setup file: BASA-Setup-%V%.exe. Windows may warn because the program is not code-signed: More info, then Run anyway." || exit /b 1
 echo Released v%V%

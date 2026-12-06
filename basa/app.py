@@ -2,19 +2,21 @@
 import os
 import sys
 import tempfile
+from datetime import datetime, timezone
 
 import pymupdf
-from PySide6.QtCore import QBuffer, QEvent, QIODevice, QObject, QPointF, QRectF, Qt, QThread, Signal, Slot
-from PySide6.QtGui import (QColor, QFont, QGuiApplication, QIcon, QImage, QKeySequence, QPainter, QPalette, QPen,
+from PySide6.QtCore import (QBuffer, QEvent, QIODevice, QObject, QPointF, QRectF, QSettings, Qt, QThread, QTimer,
+                            QUrl, Signal, Slot)
+from PySide6.QtGui import (QAction, QColor, QDesktopServices, QFont, QGuiApplication, QIcon, QImage, QKeySequence, QPainter, QPalette, QPen,
                            QPixmap)
-from PySide6.QtWidgets import (QApplication, QFileDialog, QFrame, QHBoxLayout, QLabel, QMainWindow, QPlainTextEdit,
+from PySide6.QtWidgets import (QApplication, QFileDialog, QFrame, QHBoxLayout, QLabel, QMainWindow, QMessageBox, QPlainTextEdit,
                                QPushButton, QScrollArea, QSplitter, QStackedWidget, QVBoxLayout, QWidget)
 
-from basa import ocr
+from basa import ocr, updatecheck
 
 APP_NAME = "BASA"
 TAGLINE = "Bilingual Assistant for Scanned Attachments"
-VERSION = "1.0.1"
+VERSION = "1.0.2"
 FILE_TYPES = ("pdf", "png", "jpg", "jpeg", "jfif", "tif", "tiff", "bmp", "gif", "webp")
 NAVY, GOLD = "#002060", "#FFC000"  # USAD / Pahina palette
 CHECK_NOTE = "Check names, numbers and doses against the original."
@@ -122,6 +124,8 @@ class MainWindow(QMainWindow):
         self.page_no = 0
         self.zoom = 1.0
         self.job = 0
+        self._settings = QSettings("BASA", "BASA")
+        self._build_menu()
 
         # left: the picture or PDF
         self.hint = DropHint()
@@ -201,6 +205,17 @@ class MainWindow(QMainWindow):
         QApplication.instance().installEventFilter(self)  # Ctrl+V anywhere in the window
         self.update_controls()
         self.say("Ready.")
+        QTimer.singleShot(3000, self._check_updates)  # a few seconds after the window is up
+
+    def _build_menu(self):
+        help_menu = self.menuBar().addMenu("&Help")
+        check = QAction("Check for &updates...", self)
+        check.triggered.connect(lambda: self._check_updates(manual=True))
+        help_menu.addAction(check)
+        self.act_auto_update = QAction("Check for updates when BASA &starts", self, checkable=True)
+        self.act_auto_update.setChecked(self._settings.value("check_for_updates", True, type=bool))
+        self.act_auto_update.toggled.connect(self._set_auto_update)
+        help_menu.addAction(self.act_auto_update)
 
     def _button(self, text, slot, width=None):
         b = QPushButton(text)
@@ -382,6 +397,56 @@ class MainWindow(QMainWindow):
             buf.open(QIODevice.WriteOnly)
             QImage(md.imageData()).save(buf, "PNG")
             self.load(bytes(buf.data()), "png", "Dropped picture")
+
+    # ---- update notice (asks GitHub only for the newest version number; no document data leaves the PC)
+
+    def _set_auto_update(self, on):
+        self._settings.setValue("check_for_updates", bool(on))
+        self._settings.sync()
+
+    def _check_updates(self, manual=False, now=None):
+        """At start: once every 12 hours (the saved answer is used in between), only if the switch is on."""
+        s, now = self._settings, now or datetime.now(timezone.utc)
+        if not manual:
+            if not s.value("check_for_updates", True, type=bool):
+                return
+            if not updatecheck.due(s.value("update_last_check"), now):
+                return self._update_result(s.value("update_latest"), manual=False, save=False)
+        self._update_fetch = updatecheck.Fetch(self)
+        self._update_fetch.done.connect(lambda v: self._update_result(v or None, manual))
+        QApplication.instance().aboutToQuit.connect(self._update_fetch.wait)  # never destroy a running thread
+        self._update_fetch.start()
+
+    def _update_result(self, latest, manual, save=True):
+        s = self._settings
+        if latest and save:
+            s.setValue("update_last_check", datetime.now(timezone.utc).strftime(updatecheck.STAMP))
+            s.setValue("update_latest", latest)
+        if not latest:
+            if manual:
+                self._tell("Could not reach the update page. Check your internet connection and try again.")
+        elif not updatecheck.is_newer(latest, VERSION):
+            if manual:
+                self._tell(f"You have the newest version ({VERSION}).")
+        elif manual or latest != s.value("update_dismissed"):
+            if self._ask_update(latest):
+                QDesktopServices.openUrl(QUrl(updatecheck.DOWNLOAD_URL))
+            else:
+                s.setValue("update_dismissed", latest)
+        s.sync()
+
+    def _ask_update(self, latest) -> bool:
+        box = QMessageBox(QMessageBox.Icon.Information, APP_NAME,
+                          f"{APP_NAME} {latest} is available. You have {VERSION}.", parent=self)
+        box.setInformativeText("Download opens the page where you get the new setup file. "
+                               "Run it over your current copy.")
+        download = box.addButton("Download", QMessageBox.ButtonRole.AcceptRole)
+        box.addButton("Later", QMessageBox.ButtonRole.RejectRole)
+        box.exec()
+        return box.clickedButton() is download
+
+    def _tell(self, text):
+        QMessageBox.information(self, APP_NAME, text)
 
     def closeEvent(self, e):
         self.thread.quit()
