@@ -41,7 +41,7 @@ def test_version_is_the_same_in_app_and_setup_script():
 
 
 def test_download_link_is_the_bitly_short_link():
-    assert uc.DOWNLOAD_URL == "https://bit.ly/BASA-download"
+    assert uc.DOWNLOAD_URL == "https://github.com/sojijimenez/basa/releases/latest"
 
 
 @pytest.fixture

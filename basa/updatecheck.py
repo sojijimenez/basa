@@ -11,7 +11,7 @@ from datetime import datetime, timedelta, timezone
 from PySide6.QtCore import QThread, Signal
 
 RELEASES_URL = "https://github.com/sojijimenez/basa/releases/latest"
-DOWNLOAD_URL = "https://bit.ly/BASA-download"  # short link to RELEASES_URL
+DOWNLOAD_URL = "https://github.com/sojijimenez/basa/releases/latest"
 LATEST_URL = RELEASES_URL + "/download/latest.json"
 TIMEOUT_SECONDS = 5
 RECHECK_AFTER = timedelta(hours=12)

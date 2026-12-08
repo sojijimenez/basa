@@ -2,7 +2,7 @@
 ; Installs for the current user only: no administrator rights, nothing outside the user's own folders and HKCU.
 
 #define AppName "BASA"
-#define AppVersion "1.0.2"
+#define AppVersion "1.0.3"
 #define AppExe "BASA.exe"
 
 [Setup]

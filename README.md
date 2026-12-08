@@ -3,7 +3,7 @@
 **Bilingual Assistant for Scanned Attachments.** A small Windows program that turns a picture or PDF into text you
 can copy. English and Spanish. It works offline: nothing you open or paste leaves your computer.
 
-Download: <https://bit.ly/BASA-download>
+Download: <https://github.com/sojijimenez/basa/releases/latest>
 
 **Update notice.** A few seconds after it starts, BASA asks GitHub for the newest version number (nothing else is
 sent) and tells you if a newer one is out. Switch it off under **Help**, **Check for updates when BASA starts**.

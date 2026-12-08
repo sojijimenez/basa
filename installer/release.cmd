@@ -20,6 +20,7 @@ if not exist "%PUB%\basa\app.py" (echo The source copy is empty. & exit /b 1)
 for %%d in (.claude _working) do if exist "%PUB%\%%d" rmdir /s /q "%PUB%\%%d"
 del /q "%PUB%\AGENTS.md" 2>nul
 
+if not exist "%PUB%\.git" (echo %PUB% has no .git: delete the folder and run again. & exit /b 1)
 pushd "%PUB%"
 git add -A
 git diff --cached --quiet || git commit -q -m "BASA %V%"

@@ -16,7 +16,7 @@ from basa import ocr, updatecheck
 
 APP_NAME = "BASA"
 TAGLINE = "Bilingual Assistant for Scanned Attachments"
-VERSION = "1.0.2"
+VERSION = "1.0.3"
 FILE_TYPES = ("pdf", "png", "jpg", "jpeg", "jfif", "tif", "tiff", "bmp", "gif", "webp")
 NAVY, GOLD = "#002060", "#FFC000"  # USAD / Pahina palette
 CHECK_NOTE = "Check names, numbers and doses against the original."
