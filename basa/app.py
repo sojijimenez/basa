@@ -15,8 +15,9 @@ from PySide6.QtWidgets import (QApplication, QFileDialog, QFrame, QHBoxLayout, Q
 from basa import ocr, updatecheck
 
 APP_NAME = "BASA"
+BRAND = f"{APP_NAME} by sojicreates"
 TAGLINE = "Bilingual Assistant for Scanned Attachments"
-VERSION = "1.0.3"
+VERSION = "1.0.4"
 FILE_TYPES = ("pdf", "png", "jpg", "jpeg", "jfif", "tif", "tiff", "bmp", "gif", "webp")
 NAVY, GOLD = "#002060", "#FFC000"  # USAD / Pahina palette
 CHECK_NOTE = "Check names, numbers and doses against the original."
@@ -116,7 +117,7 @@ class MainWindow(QMainWindow):
 
     def __init__(self):
         super().__init__()
-        self.setWindowTitle(f"{APP_NAME} - {TAGLINE}")
+        self.setWindowTitle(f"{BRAND} - {TAGLINE}")
         self.resize(1200, 760)
         self.setAcceptDrops(True)
         self.data = self.filetype = self.doc = None
@@ -193,6 +194,8 @@ class MainWindow(QMainWindow):
             split.addWidget(w)
         split.setSizes([700, 500])
         self.setCentralWidget(split)
+        self.footer = QLabel(f" {BRAND} ")
+        self.statusBar().addPermanentWidget(self.footer)
 
         self.thread = QThread(self)
         self.reader = Reader()
@@ -291,7 +294,7 @@ class MainWindow(QMainWindow):
             return
         self.data, self.filetype, self.doc, self.is_picture = data, filetype, doc, is_picture
         self.page_no, self.zoom = 0, 1.0
-        self.setWindowTitle(f"{name} - {APP_NAME}")
+        self.setWindowTitle(f"{name} - {BRAND}")
         self.update_controls()
         self.show_page()
         self.read(None)
