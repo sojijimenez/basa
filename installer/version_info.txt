@@ -1,0 +1,16 @@
+# What Windows shows under BASA.exe > Properties > Details. Change the version with VERSION in basa/app.py.
+VSVersionInfo(
+  ffi=FixedFileInfo(filevers=(1, 1, 0, 0), prodvers=(1, 1, 0, 0)),
+  kids=[
+    StringFileInfo([StringTable('040904B0', [
+      StringStruct('CompanyName', 'sojicreates'),
+      StringStruct('FileDescription', 'BASA: text from scanned attachments'),
+      StringStruct('FileVersion', '1.1.0'),
+      StringStruct('InternalName', 'BASA'),
+      StringStruct('OriginalFilename', 'BASA.exe'),
+      StringStruct('ProductName', 'BASA'),
+      StringStruct('ProductVersion', '1.1.0'),
+      StringStruct('LegalCopyright', 'sojicreates. Licensed AGPL-3.0.')])]),
+    VarFileInfo([VarStruct('Translation', [1033, 1200])])
+  ]
+)

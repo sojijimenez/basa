@@ -10,6 +10,9 @@ a = Analysis(
     pathex=[ROOT],
     datas=[
         (os.path.join(ROOT, "resources", "app.ico"), "resources"),
+        (os.path.join(ROOT, "resources", "logo.png"), "resources"),
+        (os.path.join(ROOT, "resources", "wordmark.png"), "resources"),
+        (os.path.join(ROOT, "resources", "wordmark-white.png"), "resources"),
         (os.path.join(TESS, "eng.traineddata"), os.path.join("resources", "tessdata")),
         (os.path.join(TESS, "spa.traineddata"), os.path.join("resources", "tessdata")),
     ],
@@ -28,5 +31,6 @@ exe = EXE(
     console=False,  # windowed: --selftest writes %TEMP%\BASA-selftest.txt
     icon=os.path.join(ROOT, "resources", "app.ico"),
     upx=False,
+    version=os.path.join(ROOT, "installer", "version_info.txt"),
 )
 coll = COLLECT(exe, a.binaries, a.datas, name="BASA", upx=False)

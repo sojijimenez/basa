@@ -2,7 +2,7 @@
 ; Installs for the current user only: no administrator rights, nothing outside the user's own folders and HKCU.
 
 #define AppName "BASA"
-#define AppVersion "1.0.4"
+#define AppVersion "1.1.0"
 #define AppExe "BASA.exe"
 
 [Setup]
@@ -10,6 +10,11 @@ AppId={{6C1E2B4A-58D3-4F0B-9E27-3A1D5C7B9F40}
 AppName={#AppName}
 AppVersion={#AppVersion}
 AppVerName={#AppName} {#AppVersion}
+AppPublisher=sojicreates
+VersionInfoCompany=sojicreates
+VersionInfoVersion={#AppVersion}
+WizardImageFile=wizard.bmp
+WizardSmallImageFile=wizard-small.bmp
 DefaultDirName={localappdata}\Programs\BASA
 DefaultGroupName={#AppName}
 DisableProgramGroupPage=yes

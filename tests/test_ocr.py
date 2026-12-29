@@ -6,7 +6,7 @@ from basa import ocr
 def _read_picture(png, clip=None):
     doc, is_pic = ocr.open_source(png, "png")
     assert is_pic
-    return ocr.read(doc[0], clip, ocr.ocr_dpi(doc[0], is_pic), use_text_layer=False)
+    return ocr.read(doc[0], clip, ocr.ocr_dpi(doc[0], is_pic), use_text_layer=False, smooth=True)  # as the app reads
 
 
 def test_screenshot_english_and_spanish():
